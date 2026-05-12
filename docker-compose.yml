@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  postgres_129:
+    image: postgres:15
+    container_name: postgres_129
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret123
+      POSTGRES_DB: datahive
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_129:/var/lib/postgresql/data
+    networks:
+      - datahive_net_129
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d datahive"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq_129:
+    image: rabbitmq:3-management
+    container_name: rabbitmq_129
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: secret123
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - datahive_net_129
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  auth_service_129:
+    build: ./auth-service
+    container_name: auth_service_129
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      DB_HOST: postgres_129
+      DB_PORT: 5432
+      DB_USER: admin
+      DB_PASSWORD: secret123
+      DB_NAME: datahive
+      JWT_SECRET: supersecretjwtkey_129
+    depends_on:
+      postgres_129:
+        condition: service_healthy
+    networks:
+      - datahive_net_129
+
+  event_service_129:
+    build: ./event-service
+    container_name: event_service_129
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      DB_HOST: postgres_129
+      DB_PORT: 5432
+      DB_USER: admin
+      DB_PASSWORD: secret123
+      DB_NAME: datahive
+      JWT_SECRET: supersecretjwtkey_129
+      RABBITMQ_URL: amqp://admin:secret123@rabbitmq_129:5672
+    depends_on:
+      postgres_129:
+        condition: service_healthy
+      rabbitmq_129:
+        condition: service_healthy
+    networks:
+      - datahive_net_129
+
+  notification_service_129:
+    build: ./notification-service
+    container_name: notification_service_129
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+      RABBITMQ_URL: amqp://admin:secret123@rabbitmq_129:5672
+      LOG_DIR: /app/logs
+    depends_on:
+      rabbitmq_129:
+        condition: service_healthy
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - datahive_net_129
+
+volumes:
+  pgdata_129:
+
+networks:
+  datahive_net_129:
+    driver: bridge

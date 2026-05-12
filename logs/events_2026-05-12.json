@@ -1,0 +1,16 @@
+[
+  {
+    "ingestion_id": "LOG_1778576193709",
+    "ingestion_time": "2026-05-12T08:56:33.709Z",
+    "source": "event_service",
+    "partition_date": "2026-05-12",
+    "data": {
+      "eventId": 1,
+      "title": "Tech Summit 2026",
+      "location": "Islamabad Expo Centre",
+      "event_date": "2026-06-15T09:00:00.000Z",
+      "created_by": "ali_023",
+      "timestamp": "2026-05-12T08:56:33.703Z"
+    }
+  }
+]
